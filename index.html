@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROBIUL VIDEO EDITOR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:white;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:18px 0}
+h1{color:#19baff;font-size:25px}
+.card{background:#151f30;padding:16px;border-radius:16px;margin:14px 0}
+button,.upload{background:#087ee8;color:white;border:0;padding:13px;border-radius:10px;font-weight:bold;display:inline-block;margin:5px 0;cursor:pointer}
+input,select,textarea{width:100%;padding:12px;margin:8px 0;background:#263449;color:white;border:1px solid #52647c;border-radius:9px}
+textarea{min-height:75px}
+.preview{position:relative;background:#000;margin-top:12px;overflow:hidden;border-radius:12px}
+video{width:100%;display:block;max-height:480px}
+#caption{position:absolute;bottom:12%;left:5%;width:90%;text-align:center;font-size:22px;font-weight:bold;color:white;text-shadow:2px 2px 4px black;white-space:pre-wrap}
+.small{color:#aebbd0;font-size:13px}
+button{width:100%}
+</style>
+</head>
+<body>
+<header>
+<h1>🎬 ROBIUL VIDEO EDITOR</h1>
+<p>Simple Video Editing Studio</p>
+</header>
+
+<div class="card">
+<h3>📁 ভিডিও আপলোড</h3>
+<input type="file" id="file" accept="video/*">
+<div class="preview" id="preview">
+<video id="video" controls playsinline></video>
+<div id="caption">তোমার ক্যাপশন এখানে</div>
+</div>
+<p class="small" id="info">এখনো কোনো ভিডিও নির্বাচন করা হয়নি।</p>
+</div>
+
+<div class="card">
+<h3>✍️ বাংলা ও ইংরেজি ক্যাপশন</h3>
+<select id="language">
+<option>বাংলা</option>
+<option>English</option>
+<option>বাংলা + English</option>
+</select>
+<textarea id="words" placeholder="এখানে ক্যাপশন লেখো..."></textarea>
+<label>ক্যাপশনের রং</label>
+<input type="color" id="color" value="#ffffff">
+<label>ক্যাপশনের আকার</label>
+<input type="range" id="size" min="14" max="40" value="22">
+</div>
+
+<div class="card">
+<h3>📐 ভিডিওর অনুপাত</h3>
+<select id="ratio">
+<option value="9/16">9:16 — Reels / Shorts / TikTok</option>
+<option value="1/1">1:1 — Square</option>
+<option value="16/9">16:9 — YouTube</option>
+</select>
+<button onclick="changeRatio()">অনুপাত পরিবর্তন</button>
+</div>
+
+<div class="card">
+<h3>✂️ ভিডিওর সময় নির্বাচন</h3>
+<label>শুরুর সময় (সেকেন্ড)</label>
+<input type="number" id="start" min="0" value="0">
+<label>শেষের সময় (সেকেন্ড)</label>
+<input type="number" id="end" min="0" value="30">
+<button onclick="goStart()">শুরুর জায়গায় যাও</button>
+<button onclick="goEnd()">শেষের জায়গায় যাও</button>
+</div>
+
+<div class="card">
+<h3>💾 ক্যাপশন সেভ</h3>
+<button onclick="saveSRT()">Download Subtitle (.SRT)</button>
+<p class="small">এটি ক্যাপশন আলাদা ফাইল হিসেবে সেভ করবে।</p>
+</div>
+
+<script>
+const video=document.getElementById('video');
+const file=document.getElementById('file');
+const words=document.getElementById('words');
+const caption=document.getElementById('caption');
+let videoURL='';
+
+file.onchange=()=>{
+ if(!file.files.length)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file.files[0]);
+ video.src=videoURL;
+ document.getElementById('info').textContent=file.files[0].name;
+ video.onloadedmetadata=()=>{
+  document.getElementById('end').value=Math.floor(video.duration);
+ };
+};
+
+words.oninput=()=>caption.textContent=words.value||'তোমার ক্যাপশন এখানে';
+document.getElementById('color').oninput=e=>caption.style.color=e.target.value;
+document.getElementById('size').oninput=e=>caption.style.fontSize=e.target.value+'px';
+
+function changeRatio(){
+ const r=document.getElementById('ratio').value;
+ const p=document.getElementById('preview');
+ p.style.aspectRatio=r;
+ video.style.height='100%';
+ video.style.objectFit='contain';
+}
+
+function goStart(){
+ if(!video.src)return alert('আগে একটি ভিডিও আপলোড করো');
+ video.currentTime=Math.max(0,Number(document.getElementById('start').value)||0);
+}
+function goEnd(){
+ if(!video.src)return alert('আগে একটি ভিডিও আপলোড করো');
+ video.currentTime=Math.min(video.duration,Number(document.getElementById('end').value)||0);
+}
+
+function saveSRT(){
+ const text=words.value.trim();
+ if(!text)return alert('আগে ক্যাপশন লেখো');
+ const start=Math.max(0,Number(document.getElementById('start').value)||0);
+ const end=Math.max(start+1,Number(document.getElementById('end').value)||30);
+ function time(s){
+  const ms=Math.floor((s%1)*1000);
+  const t=Math.floor(s);
+  const h=Math.floor(t/3600);
+  const m=Math.floor((t%3600)/60);
+  const sec=t%60;
+  return [h,m,sec].map(x=>String(x).padStart(2,'0')).join(':')+','+String(ms).padStart(3,'0');
+ }
+ const content='1\n'+time(start)+' --> '+time(end)+'\n'+text+'\n';
+ const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='robiul-captions.srt';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
